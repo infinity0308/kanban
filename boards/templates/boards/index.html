@@ -1,0 +1,218 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIELD MANUAL — Kanban Dispatch</title>
+<link rel="stylesheet" href="{% static 'boards/css/kanban.css' %}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F2ECDF'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='900' font-size='22' fill='%23C8341A'%3EK%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- MASTHEAD ============================================== -->
+<header class="masthead">
+  <div class="masthead-top">
+    <div class="left">
+      <span><span class="dot"></span>edition iv — vol. 26</span>
+      <span id="today"></span>
+    </div>
+    <div class="right">
+      <span>weather: overcast, brisk</span>
+      <span>coffee: black, extra sugar</span>
+      <span>spirits: <em class="em">▲</em> up</span>
+    </div>
+  </div>
+
+  <div class="masthead-main">
+    <h1 class="title">
+      The Kanban <em>Dispatch</em>
+    </h1>
+  </div>
+
+  <div class="masthead-sub">
+    <span>— card · column · craft —</span>
+    <span class="center">// drag freely. nothing is broken. //</span>
+    <span>— printed on recycled bits —</span>
+  </div>
+</header>
+
+<div class="ticker">
+  <div class="ticker-inner ticker-static">
+    <span>issue 0427 — the architecture of getting things done</span>
+    <span>·</span>
+    <span>tip: drag cards between columns to update state</span>
+    <span>·</span>
+    <span>tip: press N for new card, B for new board</span>
+    <span>·</span>
+    <span>filing system: paper · ink · rust · glue</span>
+  </div>
+</div>
+
+<!-- COMMAND BAR =========================================== -->
+<div class="commandbar">
+  <button class="btn primary" id="newCardBtn">+ New Card</button>
+  <button class="btn" id="newColumnBtn">+ New Lane</button>
+  <button class="btn ghost" id="newBoardBtn">+ New Board</button>
+  <div class="search">
+    <input id="searchInput" type="text" placeholder="grep the lanes… (press / to focus)">
+  </div>
+  <div class="spacer"></div>
+  <span class="kbd">/</span> search
+  <span class="kbd">N</span> card
+  <span class="kbd">B</span> board
+</div>
+
+<!-- BOARD TABS ============================================ -->
+<nav class="board-tabs" id="boardTabs">
+  {% for b in boards %}
+  <div class="board-tab {% if forloop.first %}active{% endif %}" data-board="{{ b.id }}" style="--c:{{ b.accent }};">
+    <span class="swatch" style="background:{{ b.accent }};"></span>
+    {{ b.name }}
+    <span class="num">{{ b.columns.count }}/{{ b.columns.all|length }}</span>
+    <button class="x" data-del-board="{{ b.id }}" title="delete board">✕</button>
+  </div>
+  {% endfor %}
+  <button class="board-add" id="addBoardTab">+ add</button>
+</nav>
+
+<!-- BOARDS ================================================ -->
+<main>
+  {% for b in boards %}
+  <section class="board" data-board="{{ b.id }}" {% if not forloop.first %}style="display:none"{% endif %}>
+    {% for c in b.columns.all %}
+    <div class="column" data-column="{{ c.id }}">
+      <div class="column-head">
+        <span class="label">{{ c.title }}</span>
+        <span class="stamp">№{{ forloop.counter|stringformat:"02d" }}</span>
+        <button class="x" data-del-column="{{ c.id }}" title="delete column">✕</button>
+      </div>
+      <div class="column-meta">
+        <span>{{ c.cards.count }} items</span>
+        <div class="bar"><i style="--p: {{ c.cards.count|floatformat:0 }}0%"></i></div>
+        <span>stage {{ forloop.counter }}</span>
+      </div>
+      <div class="cards" data-column="{{ c.id }}">
+        {% for card in c.cards.all %}
+        <article class="card priority-{{ card.priority }}" data-card="{{ card.id }}" draggable="true">
+          <div class="card-head">
+            <span class="card-id">№{{ card.id|stringformat:"04d" }}</span>
+            {% if card.tag %}<span class="card-tag t-{{ card.tag|lower }}">{{ card.tag }}</span>{% endif %}
+          </div>
+          <div class="card-title">{{ card.title }}</div>
+          <div class="card-body">{{ card.body }}</div>
+          <div class="card-foot">
+            <span>{{ card.created_at|date:"d M" }} · {{ card.priority }}</span>
+            <span class="actions">
+              <button data-edit-card="{{ card.id }}">edit</button>
+              <button data-del-card="{{ card.id }}">del</button>
+            </span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <button class="add-card" data-add-card="{{ c.id }}">+ add item</button>
+    </div>
+    {% endfor %}
+    <button class="column-add" data-add-column="{{ b.id }}">+ add lane</button>
+  </section>
+  {% empty %}
+  <section class="board" data-board="0">
+    <div style="grid-column:1/-1;text-align:center;padding:80px 20px;">
+      <h2 style="font-family:'Big Shoulders Display',sans-serif;font-size:48px;text-transform:uppercase;">No boards yet.</h2>
+      <p style="font-family:'EB Garamond',serif;font-style:italic;margin-top:8px;">Press B or click "new board" to begin dispatching.</p>
+    </div>
+  </section>
+  {% endfor %}
+</main>
+
+<!-- FOOTER ================================================ -->
+<footer>
+  <span>set in EB Garamond &amp; JetBrains Mono · printed in cream &amp; vermillion</span>
+  <span class="colophon">colophon — <em>made with restraint &amp; solder</em> · {{ boards|length }} board{{ boards|length|pluralize }} live</span>
+  <span>copy freely · attribution appreciated</span>
+</footer>
+
+<!-- NEW BOARD DIALOG ====================================== -->
+<div class="scrim" id="boardDialog">
+  <div class="dialog">
+    <button class="close" data-close>×</button>
+    <h2>File a new <em>board</em></h2>
+    <p style="font-family:'EB Garamond',serif;font-style:italic;color:var(--ink-soft);">Every great project begins with a clean sheet.</p>
+    <div class="field">
+      <label>name</label>
+      <input id="boardName" type="text" placeholder="e.g. Q3 PRODUCT PUSH" maxlength="120">
+    </div>
+    <div class="field">
+      <label>accent colour</label>
+      <div class="swatches" id="swatches">
+        <button data-c="#C8341A" style="background:#C8341A" class="active"></button>
+        <button data-c="#4A5A2E" style="background:#4A5A2E"></button>
+        <button data-c="#C28B1B" style="background:#C28B1B"></button>
+        <button data-c="#0E0E0C" style="background:#0E0E0C"></button>
+        <button data-c="#2C5697" style="background:#2C5697"></button>
+        <button data-c="#7A3B8E" style="background:#7A3B8E"></button>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="confirmBoard">file board →</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW/EDIT CARD DIALOG ================================== -->
+<div class="scrim" id="cardDialog">
+  <div class="dialog">
+    <button class="close" data-close>×</button>
+    <h2>Card <em id="cardDialogMode">new</em></h2>
+    <div class="field">
+      <label>title</label>
+      <input id="cardTitle" type="text" placeholder="the thing to be done" maxlength="200">
+    </div>
+    <div class="field">
+      <label>body / notes</label>
+      <textarea id="cardBody" placeholder="elaborate, link, scribble..."></textarea>
+    </div>
+    <div class="field" style="display:flex;flex-direction:row;gap:12px;">
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+        <label>tag</label>
+        <input id="cardTag" type="text" placeholder="BUG, IDEA, WIP..." maxlength="40">
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+        <label>priority</label>
+        <select id="cardPriority">
+          <option value="LOW">low</option>
+          <option value="NORMAL" selected>normal</option>
+          <option value="HIGH">high</option>
+          <option value="CRIT">critical</option>
+        </select>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="confirmCard">stamp it →</button>
+    </div>
+  </div>
+</div>
+
+<!-- COLUMN DIALOG ========================================= -->
+<div class="scrim" id="columnDialog">
+  <div class="dialog">
+    <button class="close" data-close>×</button>
+    <h2>New <em>lane</em></h2>
+    <div class="field">
+      <label>column title</label>
+      <input id="columnTitle" type="text" placeholder="e.g. IN REVIEW" maxlength="80">
+    </div>
+    <div class="footer">
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="confirmColumn">add lane →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toasts"></div>
+
+<script src="{% static 'boards/js/kanban.js' %}"></script>
+</body>
+</html>

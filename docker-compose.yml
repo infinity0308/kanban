@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    container_name: kanban-web
+    ports:
+      - "8765:8765"
+    environment:
+      - DB_PATH=/data/db.sqlite3
+    volumes:
+      - kanban-data:/data
+    restart: unless-stopped
+
+volumes:
+  kanban-data:
