@@ -20,6 +20,8 @@
       <span>weather: overcast, brisk</span>
       <span>coffee: black, extra sugar</span>
       <span>spirits: <em class="em">▲</em> up</span>
+      <span class="sep">·</span>
+      <span id="invertInkBtn" style="cursor:pointer;text-decoration:underline;user-select:none;">[invert ink]</span>
     </div>
   </div>
 
@@ -62,6 +64,26 @@
   <span class="kbd">B</span> board
 </div>
 
+<!-- FILTER BAR ============================================ -->
+<div class="filterbar" id="filterBar">
+  <div class="filter-group">
+    <span class="lbl">priority:</span>
+    <button class="filter-btn" data-prio="LOW">low</button>
+    <button class="filter-btn" data-prio="NORMAL">normal</button>
+    <button class="filter-btn" data-prio="HIGH">high</button>
+    <button class="filter-btn" data-prio="CRIT">critical</button>
+  </div>
+  <div class="filter-group">
+    <span class="lbl">time:</span>
+    <button class="filter-btn" id="filterOverdueBtn">overdue</button>
+  </div>
+  <div class="filter-group">
+    <span class="lbl">tags:</span>
+    <div class="filter-tags" id="filterTagsList"></div>
+  </div>
+  <button class="filter-clear" id="filterClearBtn" style="display:none">clear filters ✕</button>
+</div>
+
 <!-- BOARD TABS ============================================ -->
 <nav class="board-tabs" id="boardTabs">
   {% for b in boards %}
@@ -80,26 +102,35 @@
   {% for b in boards %}
   <section class="board" data-board="{{ b.id }}" {% if not forloop.first %}style="display:none"{% endif %}>
     {% for c in b.columns.all %}
-    <div class="column" data-column="{{ c.id }}">
+    <div class="column" data-column="{{ c.id }}" data-wip-limit="{{ c.wip_limit }}">
       <div class="column-head">
+        <button class="collapse-btn" data-collapse-column="{{ c.id }}" title="collapse lane">◀</button>
         <span class="label">{{ c.title }}</span>
+        <span class="wip-badge" id="wip-badge-{{ c.id }}">{% if c.wip_limit > 0 %}(wip: <span class="cur-count">0</span>/{{ c.wip_limit }}){% endif %}</span>
         <span class="stamp">№{{ forloop.counter|stringformat:"02d" }}</span>
-        <button class="x" data-del-column="{{ c.id }}" title="delete column">✕</button>
+        <span class="col-actions">
+          <button class="gear" data-edit-column="{{ c.id }}" title="edit lane settings">⚙</button>
+          <button class="x" data-del-column="{{ c.id }}" title="delete column">✕</button>
+        </span>
       </div>
       <div class="column-meta">
-        <span>{{ c.cards.count }} items</span>
+        <span class="item-count">{{ c.cards.count }} items</span>
         <div class="bar"><i style="--p: {{ c.cards.count|floatformat:0 }}0%"></i></div>
         <span>stage {{ forloop.counter }}</span>
       </div>
       <div class="cards" data-column="{{ c.id }}">
         {% for card in c.cards.all %}
-        <article class="card priority-{{ card.priority }}" data-card="{{ card.id }}" draggable="true">
+        <article class="card priority-{{ card.priority }}" data-card="{{ card.id }}" draggable="true" data-prio="{{ card.priority }}" data-tag="{{ card.tag }}" data-due="{{ card.due_date|date:'Y-m-d' }}">
           <div class="card-head">
             <span class="card-id">№{{ card.id|stringformat:"04d" }}</span>
             {% if card.tag %}<span class="card-tag t-{{ card.tag|lower }}">{{ card.tag }}</span>{% endif %}
+            {% if card.due_date %}
+            <span class="card-due-badge" data-due="{{ card.due_date|date:'Y-m-d' }}">due {{ card.due_date|date:"d M" }}</span>
+            {% endif %}
           </div>
           <div class="card-title">{{ card.title }}</div>
           <div class="card-body">{{ card.body }}</div>
+          <div class="card-subtask-progress" id="subtask-progress-{{ card.id }}"></div>
           <div class="card-foot">
             <span>{{ card.created_at|date:"d M" }} · {{ card.priority }}</span>
             <span class="actions">
@@ -170,7 +201,7 @@
       <input id="cardTitle" type="text" placeholder="the thing to be done" maxlength="200">
     </div>
     <div class="field">
-      <label>body / notes</label>
+      <label>body / notes (supports simple markdown)</label>
       <textarea id="cardBody" placeholder="elaborate, link, scribble..."></textarea>
     </div>
     <div class="field" style="display:flex;flex-direction:row;gap:12px;">
@@ -188,6 +219,10 @@
         </select>
       </div>
     </div>
+    <div class="field">
+      <label>due date</label>
+      <input id="cardDueDate" type="date">
+    </div>
     <div class="footer">
       <button class="btn ghost" data-close>cancel</button>
       <button class="btn primary" id="confirmCard">stamp it →</button>
@@ -195,7 +230,7 @@
   </div>
 </div>
 
-<!-- COLUMN DIALOG ========================================= -->
+<!-- COLUMN DIALOG (CREATE) ================================ -->
 <div class="scrim" id="columnDialog">
   <div class="dialog">
     <button class="close" data-close>×</button>
@@ -207,6 +242,66 @@
     <div class="footer">
       <button class="btn ghost" data-close>cancel</button>
       <button class="btn primary" id="confirmColumn">add lane →</button>
+    </div>
+  </div>
+</div>
+
+<!-- COLUMN SETTINGS DIALOG (EDIT) ========================== -->
+<div class="scrim" id="columnSettingsDialog">
+  <div class="dialog">
+    <button class="close" data-close>×</button>
+    <h2>Lane <em>settings</em></h2>
+    <div class="field">
+      <label>column title</label>
+      <input id="columnSettingsTitle" type="text" placeholder="e.g. IN REVIEW" maxlength="80">
+    </div>
+    <div class="field">
+      <label>wip limit (0 for unlimited)</label>
+      <input id="columnSettingsWip" type="number" min="0" default="0">
+    </div>
+    <div class="footer">
+      <button class="btn ghost" data-close>cancel</button>
+      <button class="btn primary" id="confirmColumnSettings">save settings →</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARD DETAIL & CHECKLIST DIALOG ========================== -->
+<div class="scrim" id="cardDetailDialog">
+  <div class="dialog detail-dialog">
+    <button class="close" data-close>×</button>
+    <div class="detail-header">
+      <span class="card-detail-id" id="detailCardId">№0000</span>
+      <span class="card-detail-tag" id="detailCardTag">BUG</span>
+      <span class="card-detail-priority" id="detailCardPriority">HIGH PRIORITY</span>
+      <span class="card-detail-due" id="detailCardDue">NO DUE DATE</span>
+    </div>
+    <h1 class="detail-title" id="detailCardTitle">Card Title</h1>
+    <div class="detail-section">
+      <label class="section-label">notes / description</label>
+      <div class="detail-body-markdown" id="detailCardBody">
+        <!-- Rendered Markdown goes here -->
+      </div>
+    </div>
+    <div class="detail-section">
+      <label class="section-label">checklist / subtasks</label>
+      <div class="subtasks-container">
+        <div class="subtask-progress-bar">
+          <div class="bar-fill" id="detailSubtaskBar"></div>
+        </div>
+        <div class="subtasks-list" id="detailSubtasksList">
+          <!-- Checkboxes go here -->
+        </div>
+        <div class="add-subtask-row">
+          <input id="newSubtaskTitle" type="text" placeholder="new checklist item..." maxlength="240">
+          <button class="btn" id="addSubtaskBtn">+ add</button>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn danger" id="detailDeleteCard">delete</button>
+      <button class="btn" id="detailEditCard">edit details</button>
+      <button class="btn primary" data-close>close</button>
     </div>
   </div>
 </div>

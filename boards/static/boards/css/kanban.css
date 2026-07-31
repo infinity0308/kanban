@@ -611,3 +611,507 @@ footer .colophon em { color: var(--vermillion); font-style: normal; }
 
 /* selection */
 ::selection { background: var(--vermillion); color: var(--paper); }
+
+/* ============================================================
+   DARK MODE (INK INVERSION)
+   ============================================================ */
+body.dark-mode {
+  --paper:       #0E0E0C;
+  --paper-2:     #1C1C1A;
+  --paper-3:     #2D2D29;
+  --ink:         #F2ECDF;
+  --ink-soft:    #D8CDB1;
+  --vermillion:  #FF4D30;
+  --vermillion-2:#C8341A;
+  --moss:        #7A8E5B;
+  --mustard:     #E3B04B;
+  --rule:        #F2ECDF;
+  --hairline:    rgba(242,236,223,0.35);
+  --torn:        rgba(242,236,223,0.08);
+}
+body.dark-mode::before {
+  background:
+    radial-gradient(ellipse 1200px 600px at 15% -10%, rgba(255,77,48,0.12), transparent 60%),
+    radial-gradient(ellipse 900px 700px at 110% 110%, rgba(122,142,91,0.14), transparent 60%);
+}
+
+/* ============================================================
+   COLLAPSIBLE COLUMNS
+   ============================================================ */
+.column.collapsed {
+  width: 50px !important;
+  min-width: 50px !important;
+  max-width: 50px !important;
+  grid-auto-columns: 50px !important;
+  flex: 0 0 50px !important;
+  min-height: auto;
+  height: calc(100vh - 280px);
+  overflow: hidden;
+  box-shadow: 3px 3px 0 0 var(--ink);
+}
+.column.collapsed .column-head {
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 16px 4px;
+  gap: 20px;
+}
+.column.collapsed .collapse-btn {
+  transform: rotate(180deg);
+  margin-bottom: 8px;
+}
+.column.collapsed .label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.column.collapsed .stamp,
+.column.collapsed .wip-badge,
+.column.collapsed .col-actions,
+.column.collapsed .column-meta,
+.column.collapsed .cards,
+.column.collapsed .add-card {
+  display: none !important;
+}
+.collapse-btn {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: monospace;
+  font-size: 14px;
+  padding: 2px 4px;
+  transition: transform 0.2s;
+  user-select: none;
+}
+.collapse-btn:hover {
+  color: var(--vermillion);
+}
+
+/* ============================================================
+   WIP LIMIT EXCEEDED
+   ============================================================ */
+.column.wip-exceeded {
+  border: 3px solid var(--vermillion) !important;
+  box-shadow: 6px 6px 0 0 var(--vermillion) !important;
+  animation: borderPulse 1.5s infinite ease-in-out;
+}
+.column.wip-exceeded .column-head {
+  background: var(--vermillion) !important;
+  color: var(--paper) !important;
+}
+@keyframes borderPulse {
+  0% { box-shadow: 6px 6px 0 0 var(--vermillion); }
+  50% { box-shadow: 6px 6px 12px 2px var(--vermillion); }
+  100% { box-shadow: 6px 6px 0 0 var(--vermillion); }
+}
+.wip-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  margin-left: 6px;
+  opacity: 0.9;
+}
+.column.wip-exceeded .wip-badge {
+  color: var(--paper);
+  font-weight: 700;
+}
+
+/* ============================================================
+   COLUMN HEAD ACTIONS
+   ============================================================ */
+.col-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.col-actions button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 2px 4px;
+}
+.col-actions button:hover {
+  color: var(--vermillion);
+}
+
+/* ============================================================
+   DUE DATE BADGES
+   ============================================================ */
+.card-due-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--ink);
+  padding: 1px 5px;
+  background: var(--paper-3);
+  color: var(--ink);
+  border-radius: 2px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.card-due-badge.overdue {
+  background: var(--vermillion) !important;
+  color: var(--paper) !important;
+  border-color: var(--ink);
+  animation: pulseOverdue 2.4s infinite ease-in-out;
+}
+.card-due-badge.today {
+  background: var(--mustard) !important;
+  color: var(--ink) !important;
+  border-color: var(--ink);
+}
+@keyframes pulseOverdue {
+  50% { opacity: 0.7; }
+}
+
+/* ============================================================
+   SUBTASK / CHECKLIST PROGRESS
+   ============================================================ */
+.card-subtask-progress {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.card-subtask-progress .fraction {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.card-subtask-progress .bar {
+  height: 4px;
+  background: var(--paper-2);
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--hairline);
+}
+.card-subtask-progress .bar > i {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--moss);
+  transition: width 0.3s ease;
+}
+
+/* ============================================================
+   FILTER BAR
+   ============================================================ */
+.filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 32px;
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.filterbar .lbl {
+  color: var(--vermillion);
+  font-weight: 700;
+  margin-right: 4px;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.filter-btn {
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--ink-soft);
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+}
+.filter-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.filter-btn.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.filter-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.filter-tag-chip {
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  padding: 2px 6px;
+  font-size: 9px;
+  cursor: pointer;
+  user-select: none;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+}
+.filter-tag-chip.active {
+  background: var(--vermillion);
+  color: var(--paper);
+}
+.filter-clear {
+  margin-left: auto;
+  background: var(--vermillion);
+  color: var(--paper);
+  border: 1.5px solid var(--ink);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: background 0.15s;
+}
+.filter-clear:hover {
+  background: var(--ink);
+  color: var(--vermillion);
+}
+
+/* ============================================================
+   CARD DETAIL DIALOG
+   ============================================================ */
+.detail-dialog {
+  max-width: 600px !important;
+}
+.detail-header {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.card-detail-id {
+  color: var(--vermillion);
+  font-weight: 700;
+}
+.card-detail-tag {
+  border: 1.5px solid var(--ink);
+  padding: 2px 6px;
+  background: var(--paper-2);
+  font-weight: 500;
+}
+.card-detail-tag:empty { display: none; }
+.card-detail-priority {
+  font-weight: 700;
+}
+.card-detail-due {
+  margin-left: auto;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-3);
+}
+.card-detail-due.overdue {
+  background: var(--vermillion);
+  color: var(--paper);
+}
+.detail-title {
+  font-family: 'Big Shoulders Display', sans-serif;
+  font-weight: 900;
+  font-size: 32px;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 16px;
+  color: var(--ink);
+  word-wrap: break-word;
+}
+.detail-section {
+  margin-bottom: 20px;
+}
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--vermillion);
+  display: block;
+  margin-bottom: 6px;
+  border-bottom: 1.5px dashed var(--hairline);
+  padding-bottom: 2px;
+}
+.detail-body-markdown {
+  font-family: 'EB Garamond', serif;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  padding: 6px 0;
+  word-wrap: break-word;
+}
+.detail-body-markdown p {
+  margin-bottom: 8px;
+}
+.detail-body-markdown strong {
+  font-weight: 700;
+}
+.detail-body-markdown em {
+  font-style: italic;
+}
+.detail-body-markdown ul {
+  margin-left: 20px;
+  margin-bottom: 8px;
+  list-style-type: square;
+}
+.detail-body-markdown li {
+  margin-bottom: 2px;
+}
+.detail-body-markdown code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  background: var(--paper-2);
+  padding: 2px 4px;
+  border: 1px solid var(--hairline);
+}
+.subtasks-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.subtask-progress-bar {
+  height: 6px;
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  position: relative;
+  overflow: hidden;
+}
+.subtask-progress-bar .bar-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--moss);
+  transition: width 0.3s ease;
+}
+.subtasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.subtask-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  background: var(--paper);
+  transition: background 0.15s;
+}
+.subtask-item:hover {
+  background: var(--paper-2);
+  border-color: var(--hairline);
+}
+.subtask-item input[type="checkbox"] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+  position: relative;
+  outline: none;
+}
+.subtask-item input[type="checkbox"]:checked {
+  background: var(--ink);
+}
+.subtask-item input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: var(--paper);
+  font-size: 10px;
+  position: absolute;
+  left: 2px;
+  top: -2px;
+  font-weight: bold;
+}
+.subtask-item .st-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--ink);
+  flex: 1;
+  word-wrap: break-word;
+}
+.subtask-item.completed .st-title {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+.subtask-item .st-delete {
+  background: transparent;
+  border: 0;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-family: monospace;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  padding: 2px;
+}
+.subtask-item:hover .st-delete {
+  opacity: 1;
+}
+.subtask-item .st-delete:hover {
+  color: var(--vermillion);
+}
+.add-subtask-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.add-subtask-row input {
+  flex: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  padding: 6px 10px;
+  outline: none;
+  color: var(--ink);
+}
+.add-subtask-row button {
+  padding: 6px 14px;
+  box-shadow: 2px 2px 0 0 var(--ink);
+}
+
+/* ============================================================
+   UNDO BUTTON
+   ============================================================ */
+.toast .btn-undo {
+  background: var(--vermillion);
+  color: var(--paper);
+  border: 1px solid var(--paper);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 2px 6px;
+  margin-left: 10px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.toast .btn-undo:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+

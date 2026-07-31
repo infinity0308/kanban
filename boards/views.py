@@ -4,16 +4,16 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
 import json
 
-from .models import Board, Column, Card
+from .models import Board, Column, Card, Subtask
 
 
 def index(request):
-    boards = Board.objects.prefetch_related('columns__cards').all()
+    boards = Board.objects.prefetch_related('columns__cards__subtasks').all()
     return render(request, 'boards/index.html', {'boards': boards})
 
 
 def board_state(request, pk):
-    board = get_object_or_404(Board, pk=pk)
+    board = get_object_or_404(Board.objects.prefetch_related('columns__cards__subtasks'), pk=pk)
     data = {
         'id': board.id,
         'name': board.name,
@@ -22,6 +22,7 @@ def board_state(request, pk):
             {
                 'id': c.id,
                 'title': c.title,
+                'wip_limit': c.wip_limit,
                 'order': c.order,
                 'cards': [
                     {
@@ -30,7 +31,17 @@ def board_state(request, pk):
                         'body': card.body,
                         'tag': card.tag,
                         'priority': card.priority,
+                        'due_date': card.due_date.strftime('%Y-%m-%d') if card.due_date else None,
                         'order': card.order,
+                        'subtasks': [
+                            {
+                                'id': st.id,
+                                'title': st.title,
+                                'done': st.done,
+                                'order': st.order,
+                            }
+                            for st in card.subtasks.all()
+                        ],
                     }
                     for card in c.cards.all()
                 ],
@@ -66,6 +77,13 @@ def api_action(request):
                                   order=payload.get('order', 0))
         return JsonResponse({'ok': True, 'id': c.id})
 
+    if action == 'update_column':
+        Column.objects.filter(pk=payload['id']).update(
+            title=payload.get('title', 'LANE'),
+            wip_limit=payload.get('wip_limit', 0)
+        )
+        return JsonResponse({'ok': True})
+
     if action == 'delete_column':
         Column.objects.filter(pk=payload['id']).delete()
         return JsonResponse({'ok': True})
@@ -77,6 +95,7 @@ def api_action(request):
             body=payload.get('body', ''),
             tag=payload.get('tag', ''),
             priority=payload.get('priority', 'NORMAL'),
+            due_date=payload.get('due_date') or None,
             order=payload.get('order', 0),
         )
         return JsonResponse({'ok': True, 'id': card.id})
@@ -87,6 +106,7 @@ def api_action(request):
             body=payload.get('body', ''),
             tag=payload.get('tag', ''),
             priority=payload.get('priority', 'NORMAL'),
+            due_date=payload.get('due_date') or None,
         )
         return JsonResponse({'ok': True})
 
@@ -108,6 +128,32 @@ def api_action(request):
         order = payload.get('order', [])
         for idx, card_id in enumerate(order):
             Card.objects.filter(pk=card_id, column_id=payload['to_column_id']).update(order=idx)
+        return JsonResponse({'ok': True})
+
+    if action == 'create_subtask':
+        st = Subtask.objects.create(
+            card_id=payload['card_id'],
+            title=payload.get('title', 'New subtask'),
+            done=payload.get('done', False),
+            order=payload.get('order', 0)
+        )
+        return JsonResponse({'ok': True, 'id': st.id})
+
+    if action == 'update_subtask':
+        Subtask.objects.filter(pk=payload['id']).update(
+            title=payload.get('title', ''),
+            done=payload.get('done', False)
+        )
+        return JsonResponse({'ok': True})
+
+    if action == 'delete_subtask':
+        Subtask.objects.filter(pk=payload['id']).delete()
+        return JsonResponse({'ok': True})
+
+    if action == 'reorder_subtasks':
+        order = payload.get('order', [])
+        for idx, st_id in enumerate(order):
+            Subtask.objects.filter(pk=st_id, card_id=payload['card_id']).update(order=idx)
         return JsonResponse({'ok': True})
 
     return HttpResponseBadRequest('unknown action')

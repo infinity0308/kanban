@@ -17,6 +17,7 @@ class Board(models.Model):
 class Column(models.Model):
     board = models.ForeignKey(Board, related_name='columns', on_delete=models.CASCADE)
     title = models.CharField(max_length=80)
+    wip_limit = models.IntegerField(default=0)
     order = models.IntegerField(default=0)
 
     class Meta:
@@ -32,8 +33,22 @@ class Card(models.Model):
     body = models.TextField(blank=True, default='')
     tag = models.CharField(max_length=40, blank=True, default='')
     priority = models.CharField(max_length=10, default='NORMAL')
+    due_date = models.DateField(null=True, blank=True)
     order = models.IntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return self.title
+
+
+class Subtask(models.Model):
+    card = models.ForeignKey(Card, related_name='subtasks', on_delete=models.CASCADE)
+    title = models.CharField(max_length=240)
+    done = models.BooleanField(default=False)
+    order = models.IntegerField(default=0)
 
     class Meta:
         ordering = ['order', 'id']
